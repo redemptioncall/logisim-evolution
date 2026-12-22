@@ -239,8 +239,45 @@ public class Decoder extends InstanceFactory {
     } else {
       PlexersLibrary.drawTrapezoid(g, bds, facing.reverse(), 20);
     }
-    GraphicsUtil.drawCenteredText(
-        g, "Decd", bds.getX() + bds.getWidth() / 2, bds.getY() + bds.getHeight() / 2);
+    if (painter.getShowState()) {
+      // Display the decoder's complete output vector as hexadecimal.
+      final var digits = (outputs + 3) / 4;
+      final var text = new StringBuilder(digits);
+      for (int nibble = digits - 1; nibble >= 0; nibble--) {
+        int value = 0;
+        boolean known = true;
+        for (int bit = 0; bit < 4; bit++) {
+          final var outputIndex = nibble * 4 + bit;
+          if (outputIndex < outputs) {
+            final var bitValue = painter.getPortValue(outputIndex);
+            if (!bitValue.isFullyDefined()) {
+              known = false;
+            } else if (bitValue == Value.TRUE) {
+              value |= 1 << bit;
+            }
+          }
+        }
+        text.append(known ? Character.forDigit(value, 16) : '?');
+      }
+      final var stateText = text.toString().toUpperCase(java.util.Locale.ROOT);
+      final var boxWidth = Math.max(18, 8 * stateText.length() + 4);
+      final var cx = bds.getX() + bds.getWidth() / 2;
+      final var cy = bds.getY() + bds.getHeight() / 2;
+      boolean allKnown = true;
+      for (int i = 0; i < outputs; i++) {
+        if (!painter.getPortValue(i).isFullyDefined()) {
+          allKnown = false;
+          break;
+        }
+      }
+      g.setColor(allKnown ? Color.LIGHT_GRAY : Color.BLUE);
+      g.fillRect(cx - boxWidth / 2, cy - 8, boxWidth, 16);
+      g.setColor(allKnown ? Color.DARK_GRAY : Color.YELLOW);
+      GraphicsUtil.drawCenteredText(g, stateText, cx, cy);
+    } else {
+      GraphicsUtil.drawCenteredText(
+          g, "Decd", bds.getX() + bds.getWidth() / 2, bds.getY() + bds.getHeight() / 2);
+    }
     painter.drawPorts();
   }
 
