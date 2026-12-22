@@ -254,9 +254,28 @@ public class Multiplexer extends InstanceFactory {
             ? (size == PlexersLibrary.SIZE_NARROW ? 7 : 10)
             : (size == PlexersLibrary.SIZE_NARROW ? 10 : 20);
     PlexersLibrary.drawTrapezoid(g, bds, facing, lean);
-    if (size == PlexersLibrary.SIZE_WIDE)
+    if (painter.getShowState()) {
+      final var outputIndex = inputs + (enable ? 2 : 1);
+      final var outputValue = painter.getPortValue(outputIndex);
+      final var width = painter.getAttributeValue(StdAttr.WIDTH).getWidth();
+      final var digits = (width + 3) / 4;
+      final var text =
+          outputValue.isFullyDefined()
+              ? com.cburch.logisim.util.StringUtil.toHexString(width, outputValue.toLongValue())
+              : "?".repeat(digits);
+      final var boxWidth = Math.max(18, 8 * text.length() + 4);
+      final var cx = bds.getX() + bds.getWidth() / 2;
+      final var cy = bds.getY() + bds.getHeight() / 2;
+      if (outputValue.isFullyDefined()) g.setColor(Color.LIGHT_GRAY);
+      else if (outputValue.isErrorValue()) g.setColor(Color.RED);
+      else g.setColor(Color.BLUE);
+      g.fillRect(cx - boxWidth / 2, cy - 8, boxWidth, 16);
+      g.setColor(outputValue.isFullyDefined() ? Color.DARK_GRAY : Color.YELLOW);
+      GraphicsUtil.drawCenteredText(g, text, cx, cy);
+    } else if (size == PlexersLibrary.SIZE_WIDE) {
       GraphicsUtil.drawCenteredText(
           g, "MUX", bds.getX() + bds.getWidth() / 2, bds.getY() + bds.getHeight() / 2);
+    }
     painter.drawPorts();
   }
 
