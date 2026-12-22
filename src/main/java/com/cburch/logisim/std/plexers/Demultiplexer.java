@@ -240,8 +240,38 @@ public class Demultiplexer extends InstanceFactory {
     } else {
       PlexersLibrary.drawTrapezoid(g, bds, facing.reverse(), 20);
     }
-    GraphicsUtil.drawCenteredText(
-        g, "DMX", bds.getX() + bds.getWidth() / 2, bds.getY() + bds.getHeight() / 2);
+    if (painter.getShowState()) {
+      // Display the currently selected demultiplexer output value.
+      final var dataWidth = painter.getAttributeValue(StdAttr.WIDTH).getWidth();
+      final var digits = (dataWidth + 3) / 4;
+      final var selectValue = painter.getPortValue(outputs);
+      Value outputValue = Value.createUnknown(BitWidth.create(dataWidth));
+      if (selectValue.isFullyDefined()) {
+        final var outputIndex = (int) selectValue.toLongValue();
+        if (outputIndex >= 0 && outputIndex < outputs) {
+          outputValue = painter.getPortValue(outputIndex);
+        }
+      }
+      final var stateText =
+          outputValue.isFullyDefined()
+              ? com.cburch.logisim.util.StringUtil.toHexString(
+                  dataWidth, outputValue.toLongValue())
+              : "?".repeat(digits);
+      final var boxWidth = Math.max(18, 8 * stateText.length() + 4);
+      final var cx = bds.getX() + bds.getWidth() / 2;
+      final var cy = bds.getY() + bds.getHeight() / 2;
+      final var background =
+          outputValue.isErrorValue()
+              ? Color.RED
+              : outputValue.isFullyDefined() ? Color.LIGHT_GRAY : Color.BLUE;
+      g.setColor(background);
+      g.fillRect(cx - boxWidth / 2, cy - 8, boxWidth, 16);
+      g.setColor(outputValue.isFullyDefined() ? Color.DARK_GRAY : Color.YELLOW);
+      GraphicsUtil.drawCenteredText(g, stateText, cx, cy);
+    } else {
+      GraphicsUtil.drawCenteredText(
+          g, "DMX", bds.getX() + bds.getWidth() / 2, bds.getY() + bds.getHeight() / 2);
+    }
     painter.drawPorts();
   }
 
